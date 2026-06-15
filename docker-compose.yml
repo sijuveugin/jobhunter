@@ -1,0 +1,10 @@
+services:
+  web:
+    build: {context: ., dockerfile: deploy/Dockerfile.web}
+    ports: ["8080:8080"]
+    env_file: .env
+    volumes: ["./backend/data:/srv/backend/data"]   # shared local store in dev
+  poller:
+    build: {context: ., dockerfile: deploy/Dockerfile.poller}
+    env_file: .env
+    volumes: ["./backend/data:/srv/backend/data"]

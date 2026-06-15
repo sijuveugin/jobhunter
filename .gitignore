@@ -1,0 +1,29 @@
+# Secrets & local overrides — never commit these
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Local data store (dev mode JSON files)
+backend/data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# ADK session cache
+.adk/
+.secret/
+

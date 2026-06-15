@@ -1,0 +1,594 @@
+/* JobHunter — LinkedIn-inspired design
+   Professional blue, clean cards, feed-style pipeline, minimal borders */
+:root{
+  --primary:#0A66C2;        /* LinkedIn blue */
+  --primary-light:#E7F3FF;
+  --primary-dark:#004182;
+  --bg:#F8F9FA;             /* Light gray background */
+  --card:#FFFFFF;
+  --ink:#000000;
+  --ink-soft:#555555;
+  --border:#CACED0;         /* LinkedIn gray border */
+  --success:#057A55;        /* Green for success */
+  --warning:#9A6700;        /* Amber for waiting */
+  --danger:#A4262C;         /* Red for errors */
+  --success-light:#DFF5F0;
+  --warning-light:#FBF0DA;
+  --danger-light:#F7E3E4;
+  --mono:'IBM Plex Mono',monospace;
+  --body:'Inter',system-ui,sans-serif;
+  --display:'Space Grotesk',var(--body);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none !important}
+
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:14px;
+  line-height:1.5;
+}
+
+/* ────────── Topbar / Header ────────── */
+.topbar{
+  display:flex;
+  align-items:center;
+  gap:20px;
+  padding:12px 24px;
+  background:var(--card);
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:100;
+  box-shadow:0 1px 2px rgba(0,0,0,.05);
+}
+
+.brand{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:22px;
+  letter-spacing:-.02em;
+  color:var(--primary);
+  text-decoration:none;
+}
+
+.brand-mark{
+  display:inline-block;
+  width:28px;
+  height:28px;
+  background:var(--primary);
+  border-radius:6px;
+  color:white;
+  font-size:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-right:8px;
+}
+
+.nav{
+  display:flex;
+  gap:0;
+  margin-left:20px;
+  flex:1;
+}
+
+.nav a{
+  padding:8px 16px;
+  color:var(--ink-soft);
+  text-decoration:none;
+  font-weight:500;
+  border-bottom:3px solid transparent;
+  transition:all .2s;
+}
+
+.nav a:hover{
+  color:var(--ink);
+}
+
+.nav a.active{
+  color:var(--primary);
+  border-bottom-color:var(--primary);
+}
+
+.top-actions{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+
+.whoami{
+  font-family:var(--body);
+  font-size:13px;
+  color:var(--ink-soft);
+}
+
+/* ────────── Main view ────────── */
+.view{
+  max-width:1200px;
+  margin:0 auto;
+  padding:24px;
+}
+
+h1{
+  font-family:var(--display);
+  font-size:28px;
+  font-weight:700;
+  margin:0 0 8px;
+  color:var(--ink);
+}
+
+h2{
+  font-family:var(--display);
+  font-size:18px;
+  font-weight:600;
+  margin:0;
+  color:var(--ink);
+}
+
+.sub{
+  color:var(--ink-soft);
+  margin:0 0 24px;
+  font-size:13px;
+}
+
+/* ────────── Cards ────────── */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:20px;
+  margin-bottom:16px;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+  transition:box-shadow .2s;
+}
+
+.card:hover{
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+
+/* ────────── Buttons ────────── */
+.btn{
+  padding:8px 16px;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:var(--card);
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+  text-decoration:none;
+  color:var(--ink);
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:all .2s;
+}
+
+.btn:hover{
+  border-color:var(--ink-soft);
+  background:var(--bg);
+}
+
+.btn.primary{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:white;
+}
+
+.btn.primary:hover{
+  background:var(--primary-dark);
+  border-color:var(--primary-dark);
+}
+
+.btn.ghost{
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink-soft);
+}
+
+.btn.ghost:hover{
+  background:var(--bg);
+}
+
+.btn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+/* ────────── Forms ────────── */
+label{
+  display:block;
+  font-weight:600;
+  font-size:13px;
+  margin:12px 0 6px;
+  color:var(--ink);
+}
+
+input[type=text],
+input[type=email],
+input[type=password],
+input[type=number],
+input[type=date],
+input[type=file],
+select,
+textarea{
+  width:100%;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  font:inherit;
+  background:white;
+  transition:border-color .2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible{
+  outline:none;
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px var(--primary-light);
+}
+
+/* ────────── Layout ────────── */
+.row{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.grid2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+
+@media(max-width:760px){
+  .grid2{grid-template-columns:1fr}
+  .view{padding:16px 12px}
+}
+
+/* ────────── Chips & Badges ────────── */
+.chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:var(--primary-light);
+  color:var(--primary);
+  border-radius:20px;
+  padding:4px 12px;
+  font-size:12px;
+  font-weight:500;
+  margin:3px 4px 3px 0;
+}
+
+.chip button{
+  border:0;
+  background:none;
+  color:inherit;
+  cursor:pointer;
+  font-size:13px;
+  padding:0;
+  display:flex;
+  align-items:center;
+}
+
+.badge{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:600;
+  border-radius:4px;
+  padding:4px 8px;
+  white-space:nowrap;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+
+.b-wait{background:var(--warning-light);color:var(--warning)}
+.b-ok{background:var(--success-light);color:var(--success)}
+.b-bad{background:var(--danger-light);color:var(--danger)}
+.b-neutral{background:#E4E6EB;color:var(--ink-soft)}
+
+/* ────────── Pipeline Rail (state machine) ────────── */
+.rail{
+  display:flex;
+  align-items:center;
+  gap:0;
+  margin:12px 0 6px;
+}
+
+.rail .stop{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  border:2px solid var(--border);
+  background:white;
+  flex:none;
+}
+
+.rail .seg{
+  height:2px;
+  background:var(--border);
+  flex:1;
+  min-width:16px;
+}
+
+.rail .stop.done{
+  background:var(--success);
+  border-color:var(--success);
+}
+
+.rail .seg.done{
+  background:var(--success);
+}
+
+.rail .stop.here{
+  border-color:var(--warning);
+  background:var(--warning-light);
+  box-shadow:0 0 0 4px var(--warning-light);
+}
+
+.rail .stop.dead{
+  border-color:var(--danger);
+  background:var(--danger-light);
+}
+
+.rail-labels{
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--ink-soft);
+  letter-spacing:.03em;
+}
+
+/* ────────── Pipeline Cards (feed style) ────────── */
+.app-card{
+  display:flex;
+  gap:16px;
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--card);
+  margin-bottom:12px;
+  transition:all .2s;
+}
+
+.app-card:hover{
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+  border-color:var(--primary);
+}
+
+.app-card-main{
+  flex:1;
+}
+
+.app-card-title{
+  font-weight:600;
+  font-size:15px;
+  color:var(--ink);
+  margin:0 0 4px;
+}
+
+.app-card-meta{
+  color:var(--ink-soft);
+  font-size:13px;
+  margin:0;
+}
+
+.app-card-actions{
+  display:flex;
+  gap:8px;
+  flex-direction:column;
+  align-items:flex-end;
+}
+
+.score{
+  font-family:var(--mono);
+  font-weight:600;
+  font-size:16px;
+  color:var(--primary);
+}
+
+/* ────────── Job Link ────────── */
+.joblink{
+  color:var(--primary);
+  cursor:pointer;
+  text-decoration:none;
+  font-weight:500;
+  border-bottom:1px solid var(--primary-light);
+  transition:all .2s;
+}
+
+.joblink:hover{
+  text-decoration:underline;
+}
+
+/* ────────── Table (for applications list) ────────── */
+table.apps{
+  width:100%;
+  border-collapse:collapse;
+}
+
+table.apps th{
+  font-size:12px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  color:var(--ink-soft);
+  text-align:left;
+  padding:12px;
+  border-bottom:2px solid var(--border);
+  background:var(--bg);
+}
+
+table.apps td{
+  padding:14px 12px;
+  border-bottom:1px solid var(--border);
+  vertical-align:top;
+}
+
+table.apps tr:hover{
+  background:var(--bg);
+}
+
+/* ────────── Filters ────────── */
+.filters{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+
+.filters select,
+.filters input{
+  width:auto;
+}
+
+/* ────────── Empty State ────────── */
+.empty{
+  padding:60px 24px;
+  text-align:center;
+  color:var(--ink-soft);
+}
+
+.empty b{
+  display:block;
+  font-family:var(--display);
+  font-size:18px;
+  font-weight:600;
+  color:var(--ink);
+  margin-bottom:8px;
+}
+
+/* ────────── Resume Suggestions ────────── */
+.suggestion{
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  margin:8px 0;
+  background:white;
+  cursor:pointer;
+  transition:all .2s;
+}
+
+.suggestion:hover{
+  border-color:var(--primary);
+  background:var(--primary-light);
+}
+
+.suggestion input[type=checkbox]{
+  margin-top:3px;
+  cursor:pointer;
+}
+
+.suggestion small{
+  color:var(--ink-soft);
+  display:block;
+  margin-top:4px;
+}
+
+/* ────────── Pane (slide-over) ────────── */
+.pane{
+  position:fixed;
+  top:0;
+  right:0;
+  bottom:0;
+  width:min(600px,94vw);
+  background:var(--card);
+  border-left:1px solid var(--border);
+  z-index:30;
+  display:flex;
+  flex-direction:column;
+  box-shadow:-2px 0 12px rgba(0,0,0,.12);
+}
+
+.pane-head{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:24px;
+  align-items:flex-start;
+  border-bottom:1px solid var(--border);
+}
+
+.pane-eyebrow{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--primary);
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  margin-bottom:4px;
+}
+
+.pane-title{
+  font-size:22px;
+  font-weight:700;
+}
+
+.pane-rail{
+  padding:16px 24px;
+}
+
+.pane-body{
+  padding:16px 24px;
+  overflow:auto;
+  flex:1;
+}
+
+.pane-body pre{
+  background:var(--bg);
+  border-radius:6px;
+  padding:12px;
+  overflow:auto;
+  font-size:12px;
+}
+
+.pane-foot{
+  padding:20px 24px;
+  border-top:1px solid var(--border);
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.scrim{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.4);
+  z-index:20;
+}
+
+/* ────────── Notes & Utility ────────── */
+.note{
+  font-size:13px;
+  color:var(--ink-soft);
+}
+
+.kv{
+  font-family:var(--mono);
+  font-size:12px;
+  background:var(--bg);
+  border-radius:6px;
+  padding:10px 12px;
+  margin:8px 0;
+}
+
+/* ────────── Animations ────────── */
+@media (prefers-reduced-motion:no-preference){
+  .pane{animation:slide .2s ease-out}
+  @keyframes slide{
+    from{transform:translateX(40px);opacity:0}
+    to{transform:none;opacity:1}
+  }
+}
