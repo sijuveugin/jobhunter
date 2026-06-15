@@ -1,0 +1,27 @@
+# Keep build context small & avoid leaking secrets/local state into images.
+.git
+.gitignore
+.env
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.adk
+
+# Local dev data store (JSON files) — never bake into the image
+backend/data
+
+# Local secrets / credentials
+secret/
+*.json
+
+# Logs & OS cruft
+*.log
+.DS_Store
+Thumbs.db
+
+# Docs / IDE
+.vscode
+.idea
+README.md
