@@ -6,9 +6,17 @@ link sniff -> (optional) LLM resolver agent -> UNRESOLVED.
 Every hypothesis is confirmed by a real adapter.verify() call before persisting."""
 from __future__ import annotations
 import re
+import time
 import httpx
 from .base import HEADERS, TIMEOUT
 from .registry import adapter_for
+
+# Overall wall-clock budget for a single resolve() call. Keeps onboarding well
+# under Cloud Run's 300s request timeout even when many probes time out.
+RESOLVE_BUDGET_SECONDS = 45.0
+# Per-probe HTTP timeout for the Workday root scan (shorter than base TIMEOUT to
+# keep the fan-out bounded).
+WORKDAY_PROBE_TIMEOUT = 8.0
 
 WORKDAY_SHARDS = [1, 3, 5, 12, 2, 10, 103, 501]
 
@@ -68,15 +76,19 @@ def _entry(company, ats, config, careers_url="") -> dict:
     return {"employer": company, "ats": ats, "config": config,
             "careers_url": careers_url, "api_base_url": _compute_api_base_url(ats, config)}
 
-def probe_tier1(company: str, domain: str = "") -> dict | None:
+def probe_tier1(company: str, domain: str = "", deadline: float | None = None) -> dict | None:
     """Try all Tier 1 ATSs for each slug and collect matches.
     Returns match based on priority: Ashby > Lever > Greenhouse (more specific first).
+    Stops early if the resolve deadline (monotonic seconds) is exceeded.
     """
     # Try in priority order (most specific/reliable first)
     tier1_priority = ("ashby", "lever", "greenhouse", "workday")
     matches = {ats: None for ats in tier1_priority}
     
     for slug in slug_candidates(company, domain):
+        if deadline is not None and time.monotonic() > deadline:
+            print("[resolver] ⏱️  Tier1 budget exhausted, stopping early")
+            break
         # Try all tier1 ATSs for this slug
         for ats in tier1_priority:
             if matches[ats]:  # Already found a match for this ATS
@@ -96,16 +108,18 @@ def probe_tier1(company: str, domain: str = "") -> dict | None:
     
     return None
 
-def probe_workday(company: str, domain: str = "") -> dict | None:
+def probe_workday(company: str, domain: str = "", deadline: float | None = None) -> dict | None:
     slugs = slug_candidates(company, domain)
     for slug in slugs:
         for shard in WORKDAY_SHARDS:
+            if deadline is not None and time.monotonic() > deadline:
+                print("[resolver] ⏱️  Workday budget exhausted, stopping early")
+                return None
             # Try common locale paths
             for locale in ("en-US/", ""):
                 root = f"https://{slug}.wd{shard}.myworkdayjobs.com/{locale}"
                 try:
-                    # Increased timeout from 8 to 15 seconds for Workday
-                    r = httpx.get(root, headers=HEADERS, timeout=15, follow_redirects=True)
+                    r = httpx.get(root, headers=HEADERS, timeout=WORKDAY_PROBE_TIMEOUT, follow_redirects=True)
                 except (httpx.TimeoutException, httpx.HTTPError) as e:
                     continue
                 # Accept 200, 301/302 redirects (will be followed), but skip 406 (try next locale)
@@ -166,7 +180,8 @@ def sniff_careers_page(company: str, careers_url: str) -> dict | None:
             continue
     return None
 
-def resolve(company: str, domain: str = "", careers_url: str = "") -> dict | None:
+def resolve(company: str, domain: str = "", careers_url: str = "",
+            budget_seconds: float = RESOLVE_BUDGET_SECONDS) -> dict | None:
     """Full resolution ladder. Tries all ATS options and returns best match.
     
     Resolution priority:
@@ -174,8 +189,12 @@ def resolve(company: str, domain: str = "", careers_url: str = "") -> dict | Non
     2. Tier1 slug probes (Ashby > Lever > Greenhouse) - fast, most common
     3. Workday shard scan - slow but catches enterprise ATSs
     4. LLM fallback - when all else fails
+
+    A hard wall-clock budget (budget_seconds) bounds the total time so a single
+    onboarding request can never approach Cloud Run's 300s gateway timeout.
     """
-    print(f"[resolver] Starting resolution for '{company}' domain='{domain}' careers_url='{careers_url}'")
+    deadline = time.monotonic() + budget_seconds
+    print(f"[resolver] Starting resolution for '{company}' domain='{domain}' careers_url='{careers_url}' (budget={budget_seconds}s)")
     
     # If careers_url provided, sniff it FIRST (user gave us a direct hint)
     if careers_url:
@@ -188,28 +207,33 @@ def resolve(company: str, domain: str = "", careers_url: str = "") -> dict | Non
             print(f"[resolver] Careers URL sniff failed, trying other methods...")
     
     # Try tier 1 slug probes (fast)
-    found = probe_tier1(company, domain)
-    if found:
-        print(f"[resolver] ✓ Found via tier1: {found['ats']}")
-        return found
+    if time.monotonic() < deadline:
+        found = probe_tier1(company, domain, deadline)
+        if found:
+            print(f"[resolver] ✓ Found via tier1: {found['ats']}")
+            return found
     
     # Try Workday shard scan (slower, but important for enterprise)
-    print(f"[resolver] Probing Workday shards for '{company}'...")
-    found = probe_workday(company, domain)
-    if found:
-        print(f"[resolver] ✓ Found via Workday probe: {found['ats']}")
-        return found
-    
-    # LLM fallback if available
-    try:
-        print(f"[resolver] Attempting LLM resolver for '{company}'...")
-        from agents.resolver_agent import llm_resolve
-        found = llm_resolve(company, domain, careers_url)
+    if time.monotonic() < deadline:
+        print(f"[resolver] Probing Workday shards for '{company}'...")
+        found = probe_workday(company, domain, deadline)
         if found:
-            print(f"[resolver] ✓ Found via LLM: {found['ats']}")
+            print(f"[resolver] ✓ Found via Workday probe: {found['ats']}")
             return found
-    except Exception as e:
-        print(f"[resolver] LLM resolver failed: {e}")
+    
+    # LLM fallback if available (only if budget remains)
+    if time.monotonic() < deadline:
+        try:
+            print(f"[resolver] Attempting LLM resolver for '{company}'...")
+            from agents.resolver_agent import llm_resolve
+            found = llm_resolve(company, domain, careers_url)
+            if found:
+                print(f"[resolver] ✓ Found via LLM: {found['ats']}")
+                return found
+        except Exception as e:
+            print(f"[resolver] LLM resolver failed: {e}")
+    else:
+        print("[resolver] ⏱️  Budget exhausted before LLM fallback")
     
     print(f"[resolver] ✗ Could not resolve ATS for '{company}'")
     return None

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from starlette.concurrency import run_in_threadpool
 from ..auth import current_user
 from ..models import WatchlistEntry, UserCompanyLink, now
 from .. import db
@@ -42,7 +43,6 @@ def list_companies(request: Request):
     return out
 
 @router.post("")
-@router.post("")
 async def onboard(request: Request):
     """User subscribes to a company: check watchlist, resolve if needed, create user_company link.
     
@@ -83,15 +83,20 @@ async def onboard(request: Request):
                 "api_base_url": "",  # Will be computed if needed
             }
         else:
-            # Try to resolve the ATS
-            found = resolve(name, body.get("domain", ""), body.get("careers_url", ""))
+            # Try to resolve the ATS. resolve() does blocking network I/O, so run it
+            # in a worker thread to avoid freezing the async event loop (which would
+            # stall every other request on this instance).
+            found = await run_in_threadpool(
+                resolve, name, body.get("domain", ""), body.get("careers_url", "")
+            )
         
         if not found:
             raise HTTPException(422, f"Sorry, we're unable to find the Applicant Tracking System (ATS) "
                                      f"for '{name}'. Please provide the careers page URL or try again later.")
         
-        # Verify the resolved ATS actually works before adding to watchlist
-        if not adapter_for(found["ats"]).verify(found):
+        # Verify the resolved ATS actually works before adding to watchlist (blocking I/O).
+        verified = await run_in_threadpool(adapter_for(found["ats"]).verify, found)
+        if not verified:
             raise HTTPException(422, f"The identified ATS '{found['ats']}' could not be verified for '{name}'. "
                                      f"Please provide the correct ATS configuration and try again.")
         
@@ -104,9 +109,10 @@ async def onboard(request: Request):
     link = UserCompanyLink(user_email=user["email"], employer=name)
     db.user_company.put(link.id, link.model_dump())
     
-    # Match user to existing jobs from this company (handles late-subscription gap)
+    # Match user to existing jobs from this company (handles late-subscription gap).
+    # This does blocking ATS + Gemini calls, so run it off the event loop.
     try:
-        match_result = match_user_to_company(user["email"], name)
+        match_result = await run_in_threadpool(match_user_to_company, user["email"], name)
         if match_result.get("matched", 0) > 0:
             print(f"[companies] Matched {match_result['matched']} existing jobs for {user['email']} to {name}")
     except Exception as e:
