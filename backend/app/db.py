@@ -23,8 +23,10 @@ _pg_lock = threading.Lock()
 
 def _build_dsn() -> str:
     base = f"dbname={settings.DB_NAME} user={settings.DB_USER} password={settings.DB_PASSWORD}"
-    # Cloud Run: K_SERVICE is injected by the runtime
-    if os.getenv("K_SERVICE") and settings.DB_INSTANCE_CONNECTION_NAME:
+    # Cloud Run sets K_SERVICE for services and CLOUD_RUN_JOB for jobs — either
+    # means we should use the Cloud SQL Unix socket instead of TCP.
+    on_cloud_run = os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB")
+    if on_cloud_run and settings.DB_INSTANCE_CONNECTION_NAME:
         socket_path = f"/cloudsql/{settings.DB_INSTANCE_CONNECTION_NAME}"
         return f"host={socket_path} {base}"
     # Local or any TCP connection (Cloud SQL Auth Proxy in TCP mode)

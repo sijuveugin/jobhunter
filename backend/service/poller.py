@@ -277,10 +277,28 @@ def poll_once() -> dict:
     return {"polled_at": now(), "results": results}
 
 def main():
-    """Standalone service entrypoint (second deployable)."""
+    """Standalone service entrypoint (second deployable).
+
+    Two run modes:
+    - RUN_MODE=once  → run a single poll cycle and exit (Cloud Run Job + Cloud Scheduler).
+    - RUN_MODE=loop  → run the in-process BlockingScheduler (local dev / VM). Default.
+    """
+    import os, sys
+
+    # One-shot mode: ideal for Cloud Run Jobs triggered by Cloud Scheduler.
+    if os.getenv("RUN_MODE", "loop").lower() == "once":
+        print(f"[poller] RUN_MODE=once — running a single poll cycle then exiting")
+        try:
+            poll_once()
+            print(f"[poller] ✅ Single poll cycle finished, exiting cleanly")
+            sys.exit(0)
+        except Exception as e:
+            print(f"[poller] ⛔ POLL ERROR: {e}")
+            traceback.print_exc()
+            sys.exit(1)
+
     from apscheduler.schedulers.blocking import BlockingScheduler
-    import sys
-    
+
     print(f"")
     print(f"╔═══════════════════════════════════════════════════════════════╗")
     print(f"║       JobHunter Polling Service Started                        ║")
